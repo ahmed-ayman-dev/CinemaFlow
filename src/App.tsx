@@ -8,7 +8,7 @@ import {
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
-import { AlertTriangle, FastForward, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { FastForward, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { ControlBar } from './components/ControlBar';
 import { DiagnosticsPanel } from './components/DiagnosticsPanel';
 import { EmptyTheater } from './components/EmptyTheater';
@@ -46,7 +46,8 @@ const INITIAL_PLAYBACK: PlaybackState = {
   subDelaySec: 0,
 };
 
-const HUD_AUTO_HIDE_MS = 2200;
+const HUD_AUTO_HIDE_MS = 2000;
+const FULLSCREEN_AUTO_HIDE_MS = 800;
 const SPACE_BOOST_DELAY_MS = 250;
 
 function CinemaFlowShell() {
@@ -75,6 +76,7 @@ function CinemaFlowShell() {
 
   const [hudVisible, setHudVisible] = useState(true);
   const [hudHovered, setHudHovered] = useState(false);
+  const [zenMode, setZenMode] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   const [boostTarget, setBoostTarget] = useState<number>(2);
   const [isBoosting, setIsBoosting] = useState(false);
@@ -99,10 +101,11 @@ function CinemaFlowShell() {
   const prePipSizeRef = useRef<{ width: number; height: number } | null>(null);
   const prevFallbackRef = useRef(false);
 
-  const showToast = useCallback((text: string, kind: 'info' | 'error' = 'info') => {
+  const showToast = useCallback((text: string, kind: 'info' | 'error' = 'info', durationMs?: number) => {
     setToast({ kind, text });
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), kind === 'error' ? 4500 : 2400);
+    const ms = durationMs ?? (kind === 'error' ? 4500 : 2400);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), ms);
   }, []);
 
   const flashCenterFeedback = useCallback((state: 'play' | 'pause') => {
@@ -202,7 +205,7 @@ function CinemaFlowShell() {
         unlisteners.push(await api.onTelemetry((next) => {
           setTelemetry(next);
           if (next.fallbackActive && !prevFallbackRef.current) {
-            showToast(tRef.current('toasts.hwFallbackTriggered'));
+            showToast(tRef.current('toasts.hwFallbackTriggered'), 'info', 2500);
           }
           prevFallbackRef.current = next.fallbackActive;
         }));
@@ -557,16 +560,61 @@ function CinemaFlowShell() {
     [showToast, t]
   );
 
+  const scheduleHudHide = useCallback(
+    (delayMs: number) => {
+      if (hideTimerRef.current !== null) {
+        window.clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
+      }
+      hideTimerRef.current = window.setTimeout(() => {
+        setHudVisible(false);
+      }, delayMs);
+    },
+    []
+  );
+
+  const handleToggleZen = useCallback(() => {
+    if (!playback.loadedFile) return;
+    setZenMode((prev) => {
+      const next = !prev;
+      if (next) {
+        setShowDrawer(false);
+        setShowDiagnostics(false);
+        setOpenPopover(null);
+        setHudHovered(false);
+        setHudVisible(false);
+        if (hideTimerRef.current !== null) {
+          window.clearTimeout(hideTimerRef.current);
+          hideTimerRef.current = null;
+        }
+        showToast(t('toasts.zenEntered'), 'info', 1500);
+      } else {
+        setHudVisible(true);
+      }
+      return next;
+    });
+  }, [playback.loadedFile, showToast, t]);
+
   const handleToggleFullscreen = useCallback(async () => {
     try {
       const win = getCurrentWindow();
       const currentlyFs = await win.isFullscreen();
-      await win.setFullscreen(!currentlyFs);
-      setIsFullscreen(!currentlyFs);
+      const entering = !currentlyFs;
+      await win.setFullscreen(entering);
+      setIsFullscreen(entering);
+      if (entering) {
+        setShowDrawer(false);
+        setShowDiagnostics(false);
+        setOpenPopover(null);
+        setHudHovered(false);
+        scheduleHudHide(FULLSCREEN_AUTO_HIDE_MS);
+      } else {
+        setHudVisible(true);
+      }
     } catch (err) {
       showToast(err instanceof Error ? err.message : t('toasts.genericError'), 'error');
     }
-  }, [showToast, t]);
+  }, [scheduleHudHide, showToast, t]);
 
   const handleTogglePip = useCallback(async () => {
     try {
@@ -635,39 +683,54 @@ function CinemaFlowShell() {
     void api.cancelThumbnail();
   }, []);
 
-  // Auto-hide HUD & cursor after 2.2s idle during active playback
+  // Auto-hide HUD & cursor after 2.0s idle during active playback (0.8s on fullscreen entry).
+  // In Zen Mode, ALL chrome stays force-hidden even on slight mouse movement.
   const hudPinned =
-    !playback.loadedFile ||
-    !playback.isPlaying ||
-    hudHovered ||
-    scrubbing ||
-    openPopover !== null ||
-    showDrawer ||
-    showDiagnostics;
+    !zenMode &&
+    (!playback.loadedFile ||
+      !playback.isPlaying ||
+      hudHovered ||
+      scrubbing ||
+      openPopover !== null ||
+      showDrawer ||
+      showDiagnostics);
 
   const bumpHudActivity = useCallback(() => {
+    if (zenMode) {
+      return;
+    }
     setHudVisible(true);
     if (hideTimerRef.current !== null) {
       window.clearTimeout(hideTimerRef.current);
       hideTimerRef.current = null;
     }
     if (!hudPinned) {
-      hideTimerRef.current = window.setTimeout(() => {
-        setHudVisible(false);
-      }, HUD_AUTO_HIDE_MS);
+      scheduleHudHide(HUD_AUTO_HIDE_MS);
     }
-  }, [hudPinned]);
+  }, [hudPinned, scheduleHudHide, zenMode]);
 
   useEffect(() => {
+    if (zenMode) {
+      setHudVisible(false);
+      return;
+    }
     bumpHudActivity();
     return () => {
       if (hideTimerRef.current !== null) window.clearTimeout(hideTimerRef.current);
     };
-  }, [bumpHudActivity]);
+  }, [bumpHudActivity, zenMode]);
+
+  // Clear stuck hover state when pointer exits the WebView2 window.
+  useEffect(() => {
+    const onDocLeave = () => setHudHovered(false);
+    document.addEventListener('mouseleave', onDocLeave);
+    return () => document.removeEventListener('mouseleave', onDocLeave);
+  }, []);
 
   // Video area mouse handlers: single click = Play/Pause, double click = Fullscreen, wheel = Volume
   const handleVideoAreaClick = () => {
     if (!playback.loadedFile) return;
+    setHudHovered(false);
     if (openPopover !== null) {
       setOpenPopover(null);
       return;
@@ -760,6 +823,9 @@ function CinemaFlowShell() {
       } else if (e.key === '>' || e.key === ']') {
         e.preventDefault();
         void handleSetSpeed(stepSpeed(playback.speed, 1));
+      } else if (key === 'h' && playback.loadedFile) {
+        e.preventDefault();
+        handleToggleZen();
       } else if (key === 'f' && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         void handleToggleFullscreen();
@@ -780,7 +846,10 @@ function CinemaFlowShell() {
       } else if (key === 'o' && !e.ctrlKey) {
         void handleOpenFileDialog();
       } else if (e.key === 'Escape') {
-        if (openPopover !== null) setOpenPopover(null);
+        if (zenMode) {
+          setZenMode(false);
+          setHudVisible(true);
+        } else if (openPopover !== null) setOpenPopover(null);
         else if (showDrawer) setShowDrawer(false);
         else if (showDiagnostics) setShowDiagnostics(false);
         else if (isFullscreen) void handleToggleFullscreen();
@@ -827,6 +896,7 @@ function CinemaFlowShell() {
     handleToggleMute,
     handleTogglePip,
     handleToggleSubtitles,
+    handleToggleZen,
     isFullscreen,
     openPopover,
     playback.durationSec,
@@ -835,15 +905,16 @@ function CinemaFlowShell() {
     playback.volume,
     showDiagnostics,
     showDrawer,
+    zenMode,
   ]);
 
   const hasLoadedVideo = playback.loadedFile !== null;
-  const effectiveHudVisible = hudVisible || hudPinned;
+  const effectiveHudVisible = !zenMode && (hudVisible || hudPinned);
 
   return (
     <div
       className={`relative h-full w-full bg-transparent text-zinc-100 ${
-        hasLoadedVideo && !effectiveHudVisible ? 'hud-idle' : ''
+        hasLoadedVideo && (zenMode || !effectiveHudVisible) ? 'hud-idle' : ''
       }`}
       onMouseMove={bumpHudActivity}
       onMouseDown={bumpHudActivity}
@@ -851,10 +922,11 @@ function CinemaFlowShell() {
       <TitleBar
         visible={effectiveHudVisible}
         isPip={isPip}
+        hasMedia={hasLoadedVideo}
         title={playback.title}
         diagnostics={diagnostics}
-        showDrawer={showDrawer}
-        showDiagnostics={showDiagnostics}
+        showDrawer={showDrawer && !zenMode}
+        showDiagnostics={showDiagnostics && !zenMode}
         onToggleDrawer={() => {
           const next = !showDrawer;
           setShowDrawer(next);
@@ -864,6 +936,7 @@ function CinemaFlowShell() {
           }
         }}
         onToggleDiagnostics={() => setShowDiagnostics((v) => !v)}
+        onToggleZen={handleToggleZen}
         onTogglePip={() => void handleTogglePip()}
       />
 
@@ -909,7 +982,7 @@ function CinemaFlowShell() {
 
         {/* Top-center status pills & PiP-safe WebView2 toast stack */}
         <div className="pointer-events-none fixed top-14 inset-x-0 z-50 flex flex-col items-center gap-1.5 px-4">
-          {isBoosting && (
+          {!zenMode && isBoosting && (
             <div className="flex items-center gap-1.5 rounded-full bg-[#F59E0B] px-3 py-1 text-xs font-semibold text-zinc-950 shadow-lg">
               <FastForward className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
               <span dir="ltr" className="tabular-nums">
@@ -918,7 +991,7 @@ function CinemaFlowShell() {
             </div>
           )}
 
-          {!isBoosting && telemetry?.silenceSkipping && (
+          {!zenMode && !isBoosting && telemetry?.silenceSkipping && (
             <div className="flex items-center gap-1.5 rounded-full bg-[#F59E0B]/95 px-3 py-1 text-[11px] font-semibold text-zinc-950 shadow-lg">
               <FastForward className="h-3 w-3" aria-hidden="true" />
               <span dir="ltr" className="tabular-nums">
@@ -927,7 +1000,7 @@ function CinemaFlowShell() {
             </div>
           )}
 
-          {volumeOsd && (
+          {!zenMode && volumeOsd && (
             <div className="cinema-popover flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-zinc-100 shadow-lg">
               {volumeOsd.muted || volumeOsd.value === 0 ? (
                 <VolumeX className="h-3.5 w-3.5 text-[#F59E0B]" aria-hidden="true" />
@@ -939,13 +1012,6 @@ function CinemaFlowShell() {
                   ? t('controls.volumeMuted')
                   : t('controls.volumeOsd', { value: volumeOsd.value })}
               </span>
-            </div>
-          )}
-
-          {telemetry?.fallbackActive && !isPip && (
-            <div className="cinema-popover flex items-center gap-1.5 rounded-full border-[#F59E0B]/35 px-2.5 py-0.5 text-[11px] font-medium text-[#F59E0B]">
-              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-              <span>{t('controls.hwFallbackBadge')}</span>
             </div>
           )}
 
@@ -965,7 +1031,7 @@ function CinemaFlowShell() {
         </div>
       </main>
 
-      {showDrawer && !isPip && (
+      {showDrawer && !isPip && !zenMode && (
         <PlaylistDrawer
           activeTab={drawerTab}
           currentPathHash={playback.pathHash}
@@ -984,7 +1050,7 @@ function CinemaFlowShell() {
         />
       )}
 
-      {showDiagnostics && !isPip && (
+      {showDiagnostics && !isPip && !zenMode && (
         <DiagnosticsPanel
           diagnostics={diagnostics}
           onRefresh={() => void refreshDiagnostics()}
@@ -1000,6 +1066,7 @@ function CinemaFlowShell() {
           <ControlBar
             visible={effectiveHudVisible}
             isPip={isPip}
+            drawerOpen={showDrawer && !zenMode}
             playback={playback}
             telemetry={telemetry}
             chapters={chapters}
@@ -1030,6 +1097,7 @@ function CinemaFlowShell() {
             onSelectSecondarySub={(id) => void handleSelectSecondarySub(id)}
             onAdjustSubDelay={(sec) => void handleAdjustSubDelay(sec)}
             onAddBookmark={() => void handleAddBookmark('')}
+            onToggleZen={handleToggleZen}
             onTogglePip={() => void handleTogglePip()}
             onToggleFullscreen={() => void handleToggleFullscreen()}
             onHoverSeekTime={handleHoverSeekTime}

@@ -1,5 +1,6 @@
 import {
   Bookmark,
+  EyeOff,
   FolderOpen,
   Maximize,
   Minimize,
@@ -31,6 +32,7 @@ import { TracksPopover } from './TracksPopover';
 interface ControlBarProps {
   visible: boolean;
   isPip: boolean;
+  drawerOpen: boolean;
   playback: PlaybackState;
   telemetry: EngineTelemetry | null;
   chapters: ChapterInfo[];
@@ -61,6 +63,7 @@ interface ControlBarProps {
   onSelectSecondarySub: (id: number | null) => void;
   onAdjustSubDelay: (sec: number) => void;
   onAddBookmark: () => void;
+  onToggleZen: () => void;
   onTogglePip: () => void;
   onToggleFullscreen: () => void;
   onHoverSeekTime: (sec: number) => void;
@@ -71,6 +74,7 @@ interface ControlBarProps {
 export function ControlBar({
   visible,
   isPip,
+  drawerOpen,
   playback,
   telemetry,
   chapters,
@@ -101,6 +105,7 @@ export function ControlBar({
   onSelectSecondarySub,
   onAdjustSubDelay,
   onAddBookmark,
+  onToggleZen,
   onTogglePip,
   onToggleFullscreen,
   onHoverSeekTime,
@@ -114,7 +119,9 @@ export function ControlBar({
   return (
     <footer
       aria-label={t('controls.regionLabel')}
-      className={`cinema-scrim-bottom fixed inset-x-0 bottom-0 z-30 transition-opacity duration-200 ${
+      className={`cinema-scrim-bottom fixed start-0 bottom-0 z-30 transition-opacity duration-200 ${
+        drawerOpen && !isPip ? 'end-[300px]' : 'end-0'
+      } ${
         isPip ? 'px-2.5 pb-2 pt-5' : 'px-4 pb-3 pt-8'
       } ${
         visible
@@ -340,6 +347,16 @@ export function ControlBar({
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={onToggleZen}
+              aria-label={t('controls.zenEnter')}
+              title={t('controls.zenEnter')}
+              className="flex h-8 w-8 items-center justify-center rounded-md text-zinc-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            >
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            </button>
 
             <button
               type="button"

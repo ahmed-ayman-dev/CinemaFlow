@@ -67,7 +67,7 @@ export function PlaylistDrawer({
   return (
     <aside
       aria-label={t('drawer.regionLabel')}
-      className="cinema-drawer fixed top-12 bottom-0 end-0 z-30 flex w-[300px] max-w-[85vw] flex-col border-s shadow-2xl"
+      className="cinema-drawer fixed top-12 bottom-0 end-0 z-40 flex w-[300px] max-w-[85vw] flex-col border-s shadow-2xl"
     >
       {/* Header + tabs */}
       <div className="flex items-center justify-between border-b border-white/8 px-3 py-2.5">
@@ -127,7 +127,7 @@ export function PlaylistDrawer({
       </div>
 
       {/* Body */}
-      <div className="cinema-scroll flex-1 overflow-y-auto p-3 pb-24 space-y-2">
+      <div className="cinema-scroll flex-1 overflow-y-auto p-3 pb-6 space-y-2">
         {activeTab === 'playlist' && (
           <>
             <div className="flex items-center justify-between px-0.5 pb-1">

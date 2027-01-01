@@ -14,7 +14,7 @@ CinemaFlow is built to work **100% offline**.
 All app state stays strictly on your own computer under `%LOCALAPPDATA%\CinemaFlow\`:
 
 - `cinemaflow.db` (SQLite WAL database): stores local watch history (file path hash, title, resume position, speed, track selections), bookmarks, and UI settings (`language`, volume, mute, boost target).
-- `thumb_cache\`: stores `160×90` JPEG seek-bar preview frames extracted locally by `ffmpeg`, capped automatically at `250 MB` with LRU eviction.
+- `thumb_cache\`: stores `160px`-wide JPEG seek-bar preview frames extracted locally by the bundled `libmpv-2.dll`, capped automatically at `250 MB` with LRU eviction.
 
 You can clear all stored data at any time by closing CinemaFlow and deleting `%LOCALAPPDATA%\CinemaFlow\`.
 

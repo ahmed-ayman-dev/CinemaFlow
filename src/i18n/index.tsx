@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import en from './en.json';
 import ar from './ar.json';
 
@@ -48,25 +57,37 @@ interface I18nProviderProps {
   children: ReactNode;
 }
 
+function applyDocumentLocale(locale: Locale) {
+  const dir: Direction = locale === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = locale;
+  document.documentElement.dir = dir;
+}
+
 export function I18nProvider({
   initialLocale = 'en',
   onLocaleChange,
   children,
 }: I18nProviderProps) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const userToggledRef = useRef(false);
   const dir: Direction = locale === 'ar' ? 'rtl' : 'ltr';
 
   useEffect(() => {
-    document.documentElement.lang = locale;
-    document.documentElement.dir = dir;
-  }, [locale, dir]);
+    applyDocumentLocale(locale);
+  }, [locale]);
 
+  // Apply async persisted locale only if the user hasn't already switched manually.
   useEffect(() => {
-    setLocaleState(initialLocale);
+    if (!userToggledRef.current) {
+      applyDocumentLocale(initialLocale);
+      setLocaleState(initialLocale);
+    }
   }, [initialLocale]);
 
   const setLocale = useCallback(
     (next: Locale) => {
+      userToggledRef.current = true;
+      applyDocumentLocale(next);
       setLocaleState(next);
       onLocaleChange?.(next);
     },

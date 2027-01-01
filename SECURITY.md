@@ -24,7 +24,7 @@ CinemaFlow treats local media files, playlists, and dynamically loaded libraries
    - Verifies PE machine type (`0x8664`) and LunarG Authenticode signature in `scripts/fetch-mpv.ps1`.
 4. **Least-Privilege Tauri Capabilities (`src-tauri/capabilities/default.json`):**
    - No shell execution plugin, no wildcard filesystem access, and no outbound HTTP plugin.
-   - Hover thumbnails are generated only via `resources/ffmpeg.exe` or system `PATH` at `BELOW_NORMAL_PRIORITY_CLASS` with `CREATE_NO_WINDOW`.
+   - Hover thumbnails are extracted natively via the sandboxed bundled `libmpv-2.dll` (`vo=image`, `config=no`, `load-scripts=no`, `ytdl=no`, `vd=-magicyuv`) on a `THREAD_PRIORITY_BELOW_NORMAL` background worker with zero external `ffmpeg.exe` dependency.
 
 ## Reporting a Vulnerability
 

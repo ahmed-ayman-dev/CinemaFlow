@@ -57,6 +57,7 @@ pub fn run(guards: PlatformGuardsStatus) {
             };
 
             let child_hwnd = video_host.as_ref().map(|h| h.hwnd());
+            let thumb_mpv_api = maybe_api.as_ref().map(Arc::clone);
 
             let mpv_controller = match (maybe_api, video_host.as_ref()) {
                 (Some(api), Some(host)) => {
@@ -104,7 +105,7 @@ pub fn run(guards: PlatformGuardsStatus) {
                 ffmpeg_security,
             };
 
-            let thumbnailer = ThumbnailService::start(app.handle().clone()).ok();
+            let thumbnailer = ThumbnailService::start(app.handle().clone(), thumb_mpv_api).ok();
 
             let app_state = AppState::new(db, report.clone(), initial_volume, initial_muted);
             if let Ok(mut slot) = app_state.mpv.lock() {

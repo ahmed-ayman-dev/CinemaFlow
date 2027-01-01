@@ -17,8 +17,8 @@ Fast, offline Windows 10/11 video player built with Tauri v2, Rust, and dynamica
 - **Smart Silence Skip:** Optional hysteresis-guarded filter (`silencedetect=n=-35dB:d=0.35`) that waits `350ms` of continuous silence before jumping to `4×`/`6×`, and waits `120ms` of speech onset before restoring your target speed so words do not clip.
 - **YouTube-style controls & shortcuts:**
   - Click video to play/pause, double-click for fullscreen, scroll wheel for volume `±5%`, hold `Space` (`>250ms`) for temporary `2×`/`4×` boost.
-  - Keys: `Space`/`K` (play/pause), `J`/`L` (`-10s`/`+10s`), `←`/`→` (`-5s`/`+5s`), `↑`/`↓` (volume), `0`–`9` (0%–90%), `<`/`>` or `[`/`]` (speed step), `F` (fullscreen), `M` (mute), `C` (subtitles), `P` (borderless PiP), `B` (bookmark), `N`/`Shift+P` (next/prev).
-- **Hover seek thumbnails:** Extracts `160×90` JPEG frames snapped to 5-second buckets on a single `BELOW_NORMAL_PRIORITY_CLASS` background worker, cached in `%LOCALAPPDATA%\CinemaFlow\thumb_cache\` with a 250 MB LRU cap. Cancels stale extractions immediately during fast scrubbing.
+  - Keys: `Space`/`K` (play/pause), `J`/`L` (`-10s`/`+10s`), `←`/`→` (`-5s`/`+5s`), `↑`/`↓` (volume), `0`–`9` (0%–90%), `<`/`>` or `[`/`]` (speed step), `F` (fullscreen), `H` (Zen Mode: hide all UI), `M` (mute), `C` (subtitles), `P` (borderless PiP), `B` (bookmark), `N`/`Shift+P` (next/prev).
+- **Zero-FFmpeg hover seek thumbnails:** Extracts `160px`-wide JPEG frames snapped to 5-second buckets directly via the bundled `libmpv-2.dll` (`vo=image`, no external `ffmpeg.exe` required) on a single `BELOW_NORMAL` background worker, cached in `%LOCALAPPDATA%\CinemaFlow\thumb_cache\` with a 250 MB LRU cap and instant cancellation on rapid scrubbing.
 - **Chapters, dual subtitles & resume history:** Parses embedded chapters and track lists (video, audio, primary subtitle, secondary `secondary-sid`, `±50ms` sync offset). Auto-loads sibling folder videos into a 300px docked drawer with bookmarks and SQLite WAL resume timestamps.
 - **Borderless PiP (`Always on Top`):** Compact floating mode with status and error toasts rendered directly inside WebView2 so they are never hidden behind the `ontop` video window.
 - **Instant `AR ↔ EN` & `RTL ↔ LTR`:** Zero hardcoded UI strings in TSX (verified by `npm run test:i18n`, 152 keys at 100% parity). Flips `<html lang dir>` live and persists in SQLite while keeping the seekbar and `tabular-nums` timecodes strictly `dir="ltr"`.
@@ -51,7 +51,7 @@ Fast, offline Windows 10/11 video player built with Tauri v2, Rust, and dynamica
 
 ## Build From Source
 
-**Prerequisites:** Windows 10/11 (x64), Node.js 20+, Rust (MSVC or MinGW-W64 GNU toolchain), and PowerShell 5.1+. `ffmpeg` on `PATH` (or in `src-tauri/resources/ffmpeg.exe`) enables hover seek thumbnails; playback works without it.
+**Prerequisites:** Windows 10/11 (x64), Node.js 20+, Rust (MSVC or MinGW-W64 GNU toolchain), and PowerShell 5.1+. No external `ffmpeg` binary is required for playback or hover thumbnails.
 
 ```powershell
 # 1. Install frontend dependencies
