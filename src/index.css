@@ -1,0 +1,213 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --cinema-canvas: #09090b;
+  --cinema-drawer: #121216;
+  --cinema-popover: #18181f;
+  --cinema-border: rgba(255, 255, 255, 0.08);
+  --cinema-border-strong: rgba(255, 255, 255, 0.14);
+  --cinema-crimson: #e11d48;
+  --cinema-crimson-hover: #f43f5e;
+  --cinema-amber: #f59e0b;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+}
+
+/* GUARD-03: Root stays transparent so the Win32 Child HWND + libmpv frame shine directly behind. */
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent !important;
+  background-color: transparent !important;
+  color: var(--text-primary);
+  font-family: "Segoe UI Variable", "Segoe UI", "Tahoma", system-ui, -apple-system, sans-serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hud-idle {
+  cursor: none;
+}
+
+.cinema-drawer {
+  background: var(--cinema-drawer);
+  border-color: var(--cinema-border);
+}
+
+.cinema-popover {
+  background: var(--cinema-popover);
+  border: 1px solid var(--cinema-border);
+}
+
+.cinema-scrim-top {
+  background: linear-gradient(
+    to bottom,
+    rgba(9, 9, 11, 0.9) 0%,
+    rgba(9, 9, 11, 0.5) 55%,
+    rgba(9, 9, 11, 0) 100%
+  );
+}
+
+.cinema-scrim-bottom {
+  background: linear-gradient(
+    to top,
+    rgba(9, 9, 11, 0.94) 0%,
+    rgba(9, 9, 11, 0.62) 55%,
+    rgba(9, 9, 11, 0) 100%
+  );
+}
+
+.cinema-empty-canvas {
+  background: var(--cinema-canvas);
+}
+
+/* High-contrast accessible focus ring */
+:where(button, input, select, a):focus-visible {
+  outline: 2px solid #f4f4f5;
+  outline-offset: 2px;
+}
+
+/* Native accessible range slider (split WebKit/Firefox blocks per Modern Web Guidance) */
+input[type="range"].cf-slider {
+  --slider-track-size: 0.25rem;
+  --slider-thumb-size: 0.8125rem;
+  --slider-track-radius: 999px;
+  --slider-thumb-radius: 50%;
+  --slider-track-color: rgba(255, 255, 255, 0.22);
+  --slider-fill-color: var(--cinema-crimson);
+  --slider-thumb-color: #ffffff;
+  --slider-direction: to right;
+
+  --attr-min: 0;
+  --attr-max: 100;
+  --control-value: 0;
+  --slider-progress: calc(
+    progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
+  );
+
+  appearance: none;
+  -webkit-appearance: none;
+  inline-size: 100%;
+  block-size: 1.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].cf-slider:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@supports not (opacity: progress(1, 0, 100)) {
+  input[type="range"].cf-slider {
+    --slider-progress: calc(
+      (var(--control-value) - var(--attr-min)) /
+      max(var(--attr-max) - var(--attr-min), 0.0001) * 100%
+    );
+  }
+}
+
+input[type="range"].cf-slider::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(
+    var(--slider-direction),
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+input[type="range"].cf-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc(
+    (var(--slider-track-size) - var(--slider-thumb-size)) / 2
+  );
+  border: 0;
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  transition: transform 110ms ease;
+}
+
+input[type="range"].cf-slider:hover:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.22);
+}
+
+input[type="range"].cf-slider::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+}
+
+input[type="range"].cf-slider::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+
+input[type="range"].cf-slider::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 0;
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+}
+
+input[type="range"].cf-slider-subtle {
+  --slider-fill-color: #f4f4f5;
+  --slider-track-size: 0.2rem;
+  --slider-thumb-size: 0.6875rem;
+}
+
+input[type="range"].cf-slider-amber {
+  --slider-fill-color: var(--cinema-amber);
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Crisp custom scrollbars for docked drawer & popovers */
+.cinema-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.cinema-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cinema-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+.cinema-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

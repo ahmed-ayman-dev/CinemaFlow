@@ -1,0 +1,36 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+target/
+src-tauri/target/
+
+# Local Cargo workarounds (never commit developer drive paths)
+.cargo/config.toml
+src-tauri/.cargo/config.toml
+
+# Large binaries, downloaded archives, and installers
+src-tauri/resources/*.dll
+*.7z
+*.zip
+*.tar.gz
+*.exe
+*.msi
+
+# Local media, databases, and QA outputs
+*.mp4
+*.mkv
+*.db
+*.db-wal
+*.db-shm
+screenshots/
+qa-artifacts/
+
+# Environment, logs, and local agent steering
+.env
+.env.*
+*.log
+GEMINI.md
+
+# OS noise
+.DS_Store
+Thumbs.db
